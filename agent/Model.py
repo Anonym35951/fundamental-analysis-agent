@@ -4014,10 +4014,11 @@ class Model:
 
         metric_per_share = 0.0
         if price_multiple_column == "Price_Sales":
-            revenue = self.dataloader.get_revenue(symbol, frequency="quarterly")["revenue"]
-            if isinstance(revenue, dict) and "error" in revenue:
-                self.logger.error(f"Fehler beim Abruf von revenue: {revenue['error']}")
-                return {'error': f"Fehler beim Abruf von revenue: {revenue['error']}"}
+            revenue_data = self.dataloader.get_revenue(symbol, frequency="quarterly")
+            if isinstance(revenue_data, dict) and "error" in revenue_data:
+                self.logger.error(f"Fehler beim Abruf von revenue: {revenue_data['error']}")
+                return {'error': f"Fehler beim Abruf von revenue: {revenue_data['error']}"}
+            revenue = revenue_data["revenue"]
             metric_per_share = revenue / shares_outstanding if revenue else 0.0
         elif price_multiple_column == "Price_EBIT":
             ebit_data = self.dataloader.get_ebit_data(symbol, frequency="quarterly")
@@ -4036,12 +4037,17 @@ class Model:
             net_current_assets = total_assets - total_liabilities
             metric_per_share = net_current_assets / shares_outstanding
         elif price_multiple_column == "Price_OperatingCashflow":
-            operating_cashflow = self.dataloader.get_operating_cashflow(symbol, frequency="quarterly")[
-                "operating_cashflow"]
-            metric_per_share = operating_cashflow / shares_outstanding
+            operating_cashflow_data = self.dataloader.get_operating_cashflow(symbol, frequency="quarterly")
+            if isinstance(operating_cashflow_data, dict) and "error" in operating_cashflow_data:
+                self.logger.error(f"Fehler beim Abruf von Operating Cashflow: {operating_cashflow_data['error']}")
+                return {'error': f"Fehler beim Abruf von Operating Cashflow: {operating_cashflow_data['error']}"}
+            metric_per_share = operating_cashflow_data["operating_cashflow"] / shares_outstanding
         elif price_multiple_column == "Price_FreeCashflow":
-            free_cashflow = self.dataloader.get_free_cashflow(symbol, frequency="quarterly")["free_cashflow"]
-            metric_per_share = free_cashflow / shares_outstanding
+            free_cashflow_data = self.dataloader.get_free_cashflow(symbol, frequency="quarterly")
+            if isinstance(free_cashflow_data, dict) and "error" in free_cashflow_data:
+                self.logger.error(f"Fehler beim Abruf von Free Cashflow: {free_cashflow_data['error']}")
+                return {'error': f"Fehler beim Abruf von Free Cashflow: {free_cashflow_data['error']}"}
+            metric_per_share = free_cashflow_data["free_cashflow"] / shares_outstanding
         elif price_multiple_column == "Price_TangibleBookValue":
             balance_sheet = self.dataloader.get_balance_sheet(symbol, frequency="quarterly")
             if isinstance(balance_sheet, dict) and "error" in balance_sheet:
