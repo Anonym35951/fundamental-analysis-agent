@@ -99,8 +99,15 @@ function ensureGlobalTick(): void {
   }
 }
 
+function hasActiveListeners(): boolean {
+  for (const entry of entries.values()) {
+    if (entry.listeners.size > 0) return true;
+  }
+  return false;
+}
+
 function stopGlobalTickIfIdle(): void {
-  if (entries.size > 0) return;
+  if (hasActiveListeners()) return;
   if (tickTimer !== null) {
     window.clearInterval(tickTimer);
     tickTimer = null;
@@ -115,8 +122,10 @@ function stopGlobalTickIfIdle(): void {
  * Loest bei der ersten Subscription eines Symbols sofort einen Fetch aus
  * (sofern nicht bereits < 20s alt), danach uebernimmt der geteilte Tick.
  * Gibt eine Unsubscribe-Funktion zurueck; sobald der letzte Listener eines
- * Symbols abbestellt, wird dessen Eintrag entfernt (kein Leak, kein
- * Weiter-Pollen vergessener Symbole). */
+ * Symbols abbestellt, bleibt dessen Eintrag bestehen (kein aktives Polling
+ * mehr, siehe pollStaleVisibleSymbols) - so ueberleben lastFetchedAt und
+ * inFlight einen React-StrictMode-Doppel-Mount (unsubscribe direkt gefolgt
+ * von einem erneuten subscribe im selben Tick) ohne doppelten Fetch. */
 export function subscribePrice(symbol: string, listener: Listener): () => void {
   const entry = ensureEntry(symbol);
   entry.listeners.add(listener);
@@ -132,7 +141,6 @@ export function subscribePrice(symbol: string, listener: Listener): () => void {
     if (!current) return;
     current.listeners.delete(listener);
     if (current.listeners.size === 0) {
-      entries.delete(symbol);
       stopGlobalTickIfIdle();
     }
   };
